@@ -4,176 +4,793 @@
   "name": "Geocaching",
   "description": {
     "en": "Geocaching account: finds count, hidden caches, favorite points, followed items",
-    "fr": "Intégration Geocaching pour Gladys Assistant.",
-    "de": "Geocaching-Integration für Gladys Assistant.",
-    "es": "Integración de Geocaching para Gladys Assistant."
+    "fr": "Compte Geocaching : trouvailles, caches posées, points favoris, objets suivis",
+    "de": "Geocaching-Konto: Funde, versteckte Caches, Favoritenpunkte, verfolgte Objekte",
+    "es": "Cuenta de Geocaching: hallazgos, cachés escondidos, puntos favoritos, objetos seguidos"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-geocaching:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-geocaching/main/cover.png",
-  "categories": ["services"],
-  "transports": ["local", "cloud"],
+  "categories": ["leisure"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "The Geocaching API is reserved for approved partners. Ask Geocaching HQ for API access, then create an application whose redirect URI is the one Gladys uses (it is written in the integration logs when you click \"Connect\"). Enter its client ID and secret below, save, then click \"Connect\".",
+        "fr": "L'API Geocaching est réservée aux partenaires agréés. Demandez un accès à l'API à Geocaching HQ, puis créez une application dont l'URI de redirection est celle utilisée par Gladys (elle est écrite dans les logs de l'intégration quand vous cliquez sur « Connecter »). Saisissez son identifiant client et son secret ci-dessous, enregistrez, puis cliquez sur « Connecter ».",
+        "de": "Die Geocaching-API ist zugelassenen Partnern vorbehalten. Beantragen Sie bei Geocaching HQ einen API-Zugang und legen Sie eine Anwendung an, deren Weiterleitungs-URI die von Gladys verwendete ist (sie steht in den Logs der Integration, wenn Sie auf „Verbinden“ klicken). Geben Sie unten Client-ID und Secret ein, speichern Sie und klicken Sie auf „Verbinden“.",
+        "es": "La API de Geocaching está reservada a socios aprobados. Solicite acceso a la API a Geocaching HQ y cree una aplicación cuya URI de redirección sea la que usa Gladys (aparece en los registros de la integración al hacer clic en «Conectar»). Introduzca su ID de cliente y su secreto, guarde y haga clic en «Conectar»."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://api.groundspeak.com/documentation",
+          "label": {
+            "en": "Geocaching API documentation",
+            "fr": "Documentation de l'API Geocaching",
+            "de": "Dokumentation der Geocaching-API",
+            "es": "Documentación de la API de Geocaching"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "client_id",
+      "type": "string",
+      "label": {
+        "en": "Client ID",
+        "fr": "Identifiant client",
+        "de": "Client-ID",
+        "es": "ID de cliente"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Client ID (consumer key) of your Geocaching API application.",
+        "fr": "Identifiant client (consumer key) de votre application API Geocaching.",
+        "de": "Client-ID (Consumer Key) Ihrer Geocaching-API-Anwendung.",
+        "es": "ID de cliente (consumer key) de su aplicación de la API de Geocaching."
+      },
+      "placeholder": {
+        "en": "e.g. 1A2B3C4D-…",
+        "fr": "ex. 1A2B3C4D-…",
+        "de": "z. B. 1A2B3C4D-…",
+        "es": "p. ej. 1A2B3C4D-…"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "client_secret",
+      "type": "secret",
+      "label": {
+        "en": "Client secret",
+        "fr": "Secret client",
+        "de": "Client-Secret",
+        "es": "Secreto de cliente"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Client secret of the same application, never shown again.",
+        "fr": "Secret client de la même application, jamais réaffiché.",
+        "de": "Client-Secret derselben Anwendung, wird nie wieder angezeigt.",
+        "es": "Secreto de cliente de la misma aplicación, nunca se vuelve a mostrar."
+      },
+      "required": true
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "key": "account",
+      "type": "oauth2",
+      "label": {
+        "en": "Geocaching account",
+        "fr": "Compte Geocaching",
+        "de": "Geocaching-Konto",
+        "es": "Cuenta de Geocaching"
+      },
+      "description": {
+        "en": "Sign in on geocaching.com and allow Gladys to read your account.",
+        "fr": "Connectez-vous sur geocaching.com et autorisez Gladys à lire votre compte.",
+        "de": "Melden Sie sich auf geocaching.com an und erlauben Sie Gladys, Ihr Konto zu lesen.",
+        "es": "Inicie sesión en geocaching.com y permita que Gladys lea su cuenta."
+      }
+    },
+    {
+      "key": "tracked_geocaches",
+      "type": "string",
+      "label": {
+        "en": "Tracked geocaches",
+        "fr": "Géocaches suivies",
+        "de": "Verfolgte Geocaches",
+        "es": "Geocachés seguidos"
+      },
+      "description": {
+        "en": "Geocache codes to follow, separated by commas (50 at most): one device each, with its favorite points and the day you found it.",
+        "fr": "Codes des géocaches à suivre, séparés par des virgules (50 au plus) : un appareil chacune, avec ses points favoris et le jour où vous l'avez trouvée.",
+        "de": "Codes der zu verfolgenden Geocaches, durch Kommas getrennt (höchstens 50): je ein Gerät mit Favoritenpunkten und dem Tag Ihres Fundes.",
+        "es": "Códigos de los geocachés a seguir, separados por comas (50 como máximo): un dispositivo cada uno, con sus puntos favoritos y el día en que lo encontró."
+      },
+      "placeholder": {
+        "en": "e.g. GC1A2B3, GC4D5E6",
+        "fr": "ex. GC1A2B3, GC4D5E6",
+        "de": "z. B. GC1A2B3, GC4D5E6",
+        "es": "p. ej. GC1A2B3, GC4D5E6"
+      },
+      "required": false
+    },
+    {
+      "key": "tracked_trackables",
+      "type": "string",
+      "label": {
+        "en": "Tracked trackables",
+        "fr": "Objets voyageurs suivis",
+        "de": "Verfolgte Trackables",
+        "es": "Objetos viajeros seguidos"
+      },
+      "description": {
+        "en": "Public codes (TB…) of the Travel Bugs and geocoins to follow, separated by commas: one device each, with its distance and location.",
+        "fr": "Codes publics (TB…) des Travel Bugs et géocoins à suivre, séparés par des virgules : un appareil chacun, avec sa distance et sa position.",
+        "de": "Öffentliche Codes (TB…) der zu verfolgenden Travel Bugs und Geocoins, durch Kommas getrennt: je ein Gerät mit Strecke und Standort.",
+        "es": "Códigos públicos (TB…) de los Travel Bugs y geomonedas a seguir, separados por comas: un dispositivo cada uno, con su distancia y ubicación."
+      },
+      "placeholder": {
+        "en": "e.g. TB1A2B3, TB4D5E6",
+        "fr": "ex. TB1A2B3, TB4D5E6",
+        "de": "z. B. TB1A2B3, TB4D5E6",
+        "es": "p. ej. TB1A2B3, TB4D5E6"
+      },
+      "required": false
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the account is read, in seconds (15 minutes to 24 hours).",
+        "fr": "Fréquence de lecture du compte, en secondes (de 15 minutes à 24 heures).",
+        "de": "Wie oft das Konto gelesen wird, in Sekunden (15 Minuten bis 24 Stunden).",
+        "es": "Frecuencia de lectura de la cuenta, en segundos (de 15 minutos a 24 horas)."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 3600,
+      "min": 900,
+      "max": 86400
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 45
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "new_finds",
+      "label": {
+        "en": "New geocache finds",
+        "fr": "Nouvelles trouvailles",
+        "de": "Neue Geocache-Funde",
+        "es": "Nuevos hallazgos"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The find count of the account went up.",
+        "fr": "Le nombre de trouvailles du compte a augmenté.",
+        "de": "Die Fundanzahl des Kontos ist gestiegen.",
+        "es": "El número de hallazgos de la cuenta ha aumentado."
+      },
+      "variables": [
+        {
+          "key": "username",
+          "type": "string",
+          "label": {
+            "en": "Player",
+            "fr": "Joueur",
+            "de": "Spieler",
+            "es": "Jugador"
+          }
+        },
+        {
+          "key": "find_count",
+          "type": "number",
+          "label": {
+            "en": "Total finds",
+            "fr": "Total des trouvailles",
+            "de": "Funde insgesamt",
+            "es": "Hallazgos totales"
+          }
+        },
+        {
+          "key": "new_finds",
+          "type": "number",
+          "label": {
+            "en": "New finds",
+            "fr": "Nouvelles trouvailles",
+            "de": "Neue Funde",
+            "es": "Nuevos hallazgos"
+          }
+        }
+      ]
+    },
+    {
+      "key": "favorite_points_received",
+      "label": {
+        "en": "Favorite points received",
+        "fr": "Points favoris reçus",
+        "de": "Favoritenpunkte erhalten",
+        "es": "Puntos favoritos recibidos"
+      },
+      "description": {
+        "en": "Players gave favorite points to your geocaches.",
+        "fr": "Des joueurs ont donné des points favoris à vos géocaches.",
+        "de": "Spieler haben Ihren Geocaches Favoritenpunkte gegeben.",
+        "es": "Otros jugadores dieron puntos favoritos a sus geocachés."
+      },
+      "variables": [
+        {
+          "key": "username",
+          "type": "string",
+          "label": {
+            "en": "Player",
+            "fr": "Joueur",
+            "de": "Spieler",
+            "es": "Jugador"
+          }
+        },
+        {
+          "key": "awarded_favorite_points",
+          "type": "number",
+          "label": {
+            "en": "Total received",
+            "fr": "Total reçu",
+            "de": "Insgesamt erhalten",
+            "es": "Total recibido"
+          }
+        },
+        {
+          "key": "new_points",
+          "type": "number",
+          "label": {
+            "en": "New points",
+            "fr": "Nouveaux points",
+            "de": "Neue Punkte",
+            "es": "Nuevos puntos"
+          }
+        }
+      ]
+    },
+    {
+      "key": "geocache_found",
+      "label": {
+        "en": "Tracked geocache found",
+        "fr": "Géocache suivie trouvée",
+        "de": "Verfolgter Geocache gefunden",
+        "es": "Geocaché seguido hallado"
+      },
+      "description": {
+        "en": "You logged a tracked geocache as found.",
+        "fr": "Vous avez enregistré une géocache suivie comme trouvée.",
+        "de": "Sie haben einen verfolgten Geocache als gefunden geloggt.",
+        "es": "Registró un geocaché seguido como hallado."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Geocache",
+            "fr": "Géocache",
+            "de": "Geocache",
+            "es": "Geocaché"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "geocache_code",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Geocache code",
+            "fr": "Code de la géocache",
+            "de": "Geocache-Code",
+            "es": "Código del geocaché"
+          }
+        },
+        {
+          "key": "geocache_name",
+          "type": "string",
+          "label": {
+            "en": "Geocache name",
+            "fr": "Nom de la géocache",
+            "de": "Name des Geocaches",
+            "es": "Nombre del geocaché"
+          }
+        },
+        {
+          "key": "found_date",
+          "type": "string",
+          "label": {
+            "en": "Found on",
+            "fr": "Trouvée le",
+            "de": "Gefunden am",
+            "es": "Hallado el"
+          }
+        }
+      ]
+    },
+    {
+      "key": "trackable_moved",
+      "label": {
+        "en": "Trackable moved",
+        "fr": "Objet voyageur déplacé",
+        "de": "Trackable bewegt",
+        "es": "Objeto viajero movido"
+      },
+      "description": {
+        "en": "A tracked trackable changed geocache or holder.",
+        "fr": "Un objet voyageur suivi a changé de géocache ou de détenteur.",
+        "de": "Ein verfolgtes Trackable hat Geocache oder Besitzer gewechselt.",
+        "es": "Un objeto viajero seguido cambió de geocaché o de portador."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Trackable",
+            "fr": "Objet voyageur",
+            "de": "Trackable",
+            "es": "Objeto viajero"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "trackable_code",
+          "type": "string",
+          "label": {
+            "en": "Trackable code",
+            "fr": "Code de l'objet",
+            "de": "Trackable-Code",
+            "es": "Código del objeto"
+          }
+        },
+        {
+          "key": "trackable_name",
+          "type": "string",
+          "label": {
+            "en": "Trackable name",
+            "fr": "Nom de l'objet",
+            "de": "Name des Trackables",
+            "es": "Nombre del objeto"
+          }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": {
+            "en": "Location",
+            "fr": "Position",
+            "de": "Standort",
+            "es": "Ubicación"
+          }
+        },
+        {
+          "key": "geocache_code",
+          "type": "string",
+          "label": {
+            "en": "Geocache code",
+            "fr": "Code de la géocache",
+            "de": "Geocache-Code",
+            "es": "Código del geocaché"
+          }
+        },
+        {
+          "key": "geocache_name",
+          "type": "string",
+          "label": {
+            "en": "Geocache name",
+            "fr": "Nom de la géocache",
+            "de": "Name des Geocaches",
+            "es": "Nombre del geocaché"
+          }
+        },
+        {
+          "key": "holder",
+          "type": "string",
+          "label": {
+            "en": "Holder",
+            "fr": "Détenteur",
+            "de": "Besitzer",
+            "es": "Portador"
+          }
+        },
+        {
+          "key": "kilometers_traveled",
+          "type": "number",
+          "label": {
+            "en": "Distance travelled (km)",
+            "fr": "Distance parcourue (km)",
+            "de": "Zurückgelegte Strecke (km)",
+            "es": "Distancia recorrida (km)"
+          }
+        },
+        {
+          "key": "missing",
+          "type": "boolean",
+          "label": {
+            "en": "Missing",
+            "fr": "Disparu",
+            "de": "Vermisst",
+            "es": "Desaparecido"
+          }
+        }
+      ]
+    },
+    {
+      "key": "account_disconnected",
+      "label": {
+        "en": "Account disconnected",
+        "fr": "Compte déconnecté",
+        "de": "Konto getrennt",
+        "es": "Cuenta desconectada"
+      },
+      "description": {
+        "en": "Geocaching refused the connection: click \"Connect\" again.",
+        "fr": "Geocaching a refusé la connexion : il faut cliquer à nouveau sur « Connecter ».",
+        "de": "Geocaching hat die Verbindung abgelehnt: erneut auf „Verbinden“ klicken.",
+        "es": "Geocaching rechazó la conexión: hay que volver a hacer clic en «Conectar»."
+      },
+      "variables": [
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh",
+      "label": {
+        "en": "Refresh the Geocaching account",
+        "fr": "Rafraîchir le compte Geocaching",
+        "de": "Geocaching-Konto aktualisieren",
+        "es": "Actualizar la cuenta de Geocaching"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read the account now and return its counters.",
+        "fr": "Lit le compte maintenant et renvoie ses compteurs.",
+        "de": "Liest das Konto sofort und gibt seine Zähler zurück.",
+        "es": "Lee la cuenta ahora y devuelve sus contadores."
+      },
+      "timeout_seconds": 45,
+      "outputs": [
+        {
+          "key": "username",
+          "type": "string",
+          "label": {
+            "en": "Player",
+            "fr": "Joueur",
+            "de": "Spieler",
+            "es": "Jugador"
+          }
+        },
+        {
+          "key": "find_count",
+          "type": "number",
+          "label": {
+            "en": "Finds",
+            "fr": "Trouvailles",
+            "de": "Funde",
+            "es": "Hallazgos"
+          }
+        },
+        {
+          "key": "hide_count",
+          "type": "number",
+          "label": {
+            "en": "Hides",
+            "fr": "Caches posées",
+            "de": "Verstecke",
+            "es": "Escondites"
+          }
+        },
+        {
+          "key": "favorite_points",
+          "type": "number",
+          "label": {
+            "en": "Favorite points",
+            "fr": "Points favoris",
+            "de": "Favoritenpunkte",
+            "es": "Puntos favoritos"
+          }
+        },
+        {
+          "key": "souvenir_count",
+          "type": "number",
+          "label": {
+            "en": "Souvenirs",
+            "fr": "Souvenirs",
+            "de": "Souvenirs",
+            "es": "Recuerdos"
+          }
+        },
+        {
+          "key": "awarded_favorite_points",
+          "type": "number",
+          "label": {
+            "en": "Favorite points received",
+            "fr": "Points favoris reçus",
+            "de": "Erhaltene Favoritenpunkte",
+            "es": "Puntos favoritos recibidos"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_geocache",
+      "label": {
+        "en": "Look up a geocache",
+        "fr": "Consulter une géocache",
+        "de": "Geocache abfragen",
+        "es": "Consultar un geocaché"
+      },
+      "description": {
+        "en": "Read a geocache by its code: name, favorite points, found or not.",
+        "fr": "Lit une géocache par son code : nom, points favoris, trouvée ou non.",
+        "de": "Liest einen Geocache über seinen Code: Name, Favoritenpunkte, gefunden oder nicht.",
+        "es": "Lee un geocaché por su código: nombre, puntos favoritos, hallado o no."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "key": "code",
+          "type": "string",
+          "label": {
+            "en": "Geocache code",
+            "fr": "Code de la géocache",
+            "de": "Geocache-Code",
+            "es": "Código del geocaché"
+          },
+          "placeholder": {
+            "en": "e.g. GC1A2B3",
+            "fr": "ex. GC1A2B3",
+            "de": "z. B. GC1A2B3",
+            "es": "p. ej. GC1A2B3"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "code",
+          "type": "string",
+          "label": {
+            "en": "Code",
+            "fr": "Code",
+            "de": "Code",
+            "es": "Código"
+          }
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom",
+            "de": "Name",
+            "es": "Nombre"
+          }
+        },
+        {
+          "key": "owner",
+          "type": "string",
+          "label": {
+            "en": "Owner",
+            "fr": "Propriétaire",
+            "de": "Besitzer",
+            "es": "Propietario"
+          }
+        },
+        {
+          "key": "favorite_points",
+          "type": "number",
+          "label": {
+            "en": "Favorite points",
+            "fr": "Points favoris",
+            "de": "Favoritenpunkte",
+            "es": "Puntos favoritos"
+          }
+        },
+        {
+          "key": "found",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Found",
+            "fr": "Trouvée",
+            "de": "Gefunden",
+            "es": "Hallado"
+          }
+        },
+        {
+          "key": "found_date",
+          "type": "string",
+          "label": {
+            "en": "Found on",
+            "fr": "Trouvée le",
+            "de": "Gefunden am",
+            "es": "Hallado el"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Link",
+            "fr": "Lien",
+            "de": "Link",
+            "es": "Enlace"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_trackable",
+      "label": {
+        "en": "Look up a trackable",
+        "fr": "Consulter un objet voyageur",
+        "de": "Trackable abfragen",
+        "es": "Consultar un objeto viajero"
+      },
+      "description": {
+        "en": "Read a trackable by its public code: location, distance, missing or not.",
+        "fr": "Lit un objet voyageur par son code public : position, distance, disparu ou non.",
+        "de": "Liest ein Trackable über seinen öffentlichen Code: Standort, Strecke, vermisst oder nicht.",
+        "es": "Lee un objeto viajero por su código público: ubicación, distancia, desaparecido o no."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "code",
+          "type": "string",
+          "label": {
+            "en": "Trackable code",
+            "fr": "Code de l'objet",
+            "de": "Trackable-Code",
+            "es": "Código del objeto"
+          },
+          "placeholder": {
+            "en": "e.g. TB1A2B3",
+            "fr": "ex. TB1A2B3",
+            "de": "z. B. TB1A2B3",
+            "es": "p. ej. TB1A2B3"
+          },
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "key": "code",
+          "type": "string",
+          "label": {
+            "en": "Code",
+            "fr": "Code",
+            "de": "Code",
+            "es": "Código"
+          }
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Name",
+            "fr": "Nom",
+            "de": "Name",
+            "es": "Nombre"
+          }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": {
+            "en": "Location",
+            "fr": "Position",
+            "de": "Standort",
+            "es": "Ubicación"
+          }
+        },
+        {
+          "key": "geocache_code",
+          "type": "string",
+          "label": {
+            "en": "Geocache code",
+            "fr": "Code de la géocache",
+            "de": "Geocache-Code",
+            "es": "Código del geocaché"
+          }
+        },
+        {
+          "key": "holder",
+          "type": "string",
+          "label": {
+            "en": "Holder",
+            "fr": "Détenteur",
+            "de": "Besitzer",
+            "es": "Portador"
+          }
+        },
+        {
+          "key": "kilometers_traveled",
+          "type": "number",
+          "label": {
+            "en": "Distance travelled (km)",
+            "fr": "Distance parcourue (km)",
+            "de": "Zurückgelegte Strecke (km)",
+            "es": "Distancia recorrida (km)"
+          }
+        },
+        {
+          "key": "missing",
+          "type": "boolean",
+          "label": {
+            "en": "Missing",
+            "fr": "Disparu",
+            "de": "Vermisst",
+            "es": "Desaparecido"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Link",
+            "fr": "Lien",
+            "de": "Link",
+            "es": "Enlace"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "geocaching_account",
+      "label": {
+        "en": "Geocaching account",
+        "fr": "Compte Geocaching",
+        "de": "Geocaching-Konto",
+        "es": "Cuenta Geocaching"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Finds, hides, favorite points and where your tracked trackables are.",
+        "fr": "Trouvailles, caches posées, points favoris et position des objets suivis.",
+        "de": "Funde, Verstecke, Favoritenpunkte und Standort der verfolgten Trackables.",
+        "es": "Hallazgos, escondites, puntos favoritos y ubicación de los objetos seguidos."
+      },
+      "icon": "map-pin",
+      "action_timeout_seconds": 45
     }
   ]
 }

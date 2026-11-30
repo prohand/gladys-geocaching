@@ -2,11 +2,11 @@
 
 Geocaching account: finds count, hidden caches, favorite points, followed items
 
-_Intégration Geocaching pour Gladys Assistant._
+_Compte Geocaching dans Gladys : trouvailles, caches posées, points favoris, objets suivis._
+
+The Gladys counterpart of the Home Assistant [Geocaching integration](https://www.home-assistant.io/integrations/geocaching/): it reads your account through the official Geocaching API (cloud, OAuth 2.0 + PKCE, Geocaching API partner credentials required) and publishes an account device, one device per tracked geocache and trackable, five scene triggers, three scene actions and a dashboard widget.
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
-
-> Status: in development. Follow the progress in the [issues](https://github.com/prohand/gladys-geocaching/issues).
 
 ## Install
 
