@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
 ### Added
 
 - First version of the Geocaching integration, created from the Gladys JavaScript template.
@@ -30,4 +32,5 @@ the notes of the version's GitHub Release.
 
 - Template demo devices (weather station, switch, light, plug, motion sensor, camera), the Open-Meteo example and their manifest entries, tests and documentation.
 
-[Unreleased]: https://github.com/prohand/gladys-geocaching/commits/main
+[Unreleased]: https://github.com/prohand/gladys-geocaching/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/prohand/gladys-geocaching/releases/tag/v1.1.0
