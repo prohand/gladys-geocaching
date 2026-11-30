@@ -2,72 +2,103 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { ACCOUNT_WIDGET, WIDGETS, refreshWidgets, relativeTime } from '../src/widgets.js';
+import { MESSAGES } from '../src/service.js';
+import { NOW, createConnectedService } from './helpers.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+const widget = WIDGETS[ACCOUNT_WIDGET];
+const getContent = (service, language = 'en') =>
+  widget.get(service, { settings: {}, language, units: 'metric' });
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
-
-test('the demo_status content is rendered exactly as sent', async () => {
+test('the account content is rendered exactly as sent', async () => {
+  const { service } = createConnectedService();
+  await service.refresh();
+  const content = await getContent(service);
   // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
-  }
-});
-
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+  assert.deepEqual(validateWidgetContent(content), []);
+  const tiles = content.components.filter((component) => component.type === 'value');
+  assert.deepEqual(
+    tiles.map((tile) => tile.value),
+    [120, 3, 9, 14, 25],
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
+test('every state of the widget stays valid', async () => {
+  const unconfigured = createConnectedService({ config: {} }).service;
+  const unlinked = createConnectedService({
+    config: { client_id: 'c', client_secret: 's' },
+  }).service;
+  const waiting = createConnectedService().service;
+  for (const service of [unconfigured, unlinked, waiting]) {
+    assert.deepEqual(validateWidgetContent(await getContent(service)), []);
   }
+  assert.deepEqual((await getContent(unconfigured)).components[0].text, MESSAGES.NOT_CONFIGURED);
+  assert.deepEqual((await getContent(unlinked)).components[0].text, MESSAGES.NOT_CONNECTED);
+});
+
+test('a missing trackable and a failed refresh show up in the status list', async () => {
+  const { service, cloud } = createConnectedService();
+  cloud.data.trackables[0].isMissing = true;
+  await service.refresh();
+  cloud.fail.api = 503;
+  await service.refresh().catch(() => {});
+  const content = await getContent(service);
+  assert.deepEqual(validateWidgetContent(content), []);
+  const { items } = content.components.find((component) => component.type === 'status');
+  assert.ok(
+    items.some((item) => item.color === 'danger'),
+    'missing trackable',
+  );
+  assert.ok(
+    items.some((item) => item.color === 'warning'),
+    'failed refresh',
+  );
+});
+
+test('long names and many trackables still fit the status list', async () => {
+  const { service, cloud } = createConnectedService();
+  const codes = Array.from({ length: 12 }, (_, i) => `TB${i + 10}`);
+  cloud.data.trackables = codes.map((code) => ({
+    referenceCode: code,
+    name: 'A very long trackable name that goes on and on and on',
+    currentGeocacheCode: 'GC12345',
+    currentGeocacheName: 'An equally long geocache name, really long',
+  }));
+  service.applyConfig({ ...service.config, tracked_trackables: codes.join(',') });
+  await service.refresh();
+  assert.deepEqual(validateWidgetContent(await getContent(service)), []);
+});
+
+test('the refresh button refreshes and answers a short toast', async () => {
+  const { service, cloud } = createConnectedService();
+  await service.refresh();
+  const button = (await getContent(service)).components.find((c) => c.type === 'button');
+  const message = await widget.action(service, {
+    actionKey: button.action.key,
+    params: button.action.params ?? {},
+    settings: {},
+  });
+  assert.ok(message.en && message.en.length <= 200);
+  assert.equal(cloud.apiRequests().length, 6);
 });
 
 test('an unknown widget action fails, so the user sees the error', async () => {
+  const { service } = createConnectedService();
   await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
+    widget.action(service, { actionKey: 'unknown', params: {}, settings: {} }),
     /Unknown widget action/,
   );
+});
+
+test('relativeTime speaks the language of the viewer', () => {
+  const tenMinutesAgo = new Date(NOW - 10 * 60_000).toISOString();
+  assert.equal(relativeTime(tenMinutesAgo, 'en', NOW), '10 minutes ago');
+  assert.equal(relativeTime(tenMinutesAgo, 'fr', NOW), 'il y a 10 minutes');
+  assert.equal(
+    relativeTime(new Date(NOW - 3 * 3_600_000).toISOString(), 'de', NOW),
+    'vor 3 Stunden',
+  );
+  assert.equal(relativeTime(tenMinutesAgo, 'not a language!', NOW), '10 minutes ago');
 });
 
 test('refreshWidgets nudges every widget', () => {

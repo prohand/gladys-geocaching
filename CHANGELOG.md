@@ -13,5 +13,21 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the Geocaching integration, created from the Gladys JavaScript template.
+- Geocaching account connection through OAuth 2.0 with PKCE (client ID and secret of a Geocaching API application, "Connect" button), with automatic token renewal.
+- Account device: finds, hides, favorite points, souvenirs and favorite points received, refreshed every hour by default (configurable from 15 minutes to 24 hours).
+- Tracked geocaches (favorite points, found date) and tracked trackables (distance travelled, location), one device each.
+- Scene triggers: new finds, favorite points received, tracked geocache found, trackable moved, account disconnected.
+- Scene actions: refresh the account, look up a geocache, look up a trackable.
+- "Geocaching account" dashboard widget, with a refresh button.
+- "Test the connection" button in the configuration.
+- Catalog descriptions, manifest texts and documentation in English, French, German and Spanish; cover image.
+
+### Changed
+
+- `@gladysassistant/integration-sdk` checked at its latest version (0.16.1, already the template's).
+
+### Removed
+
+- Template demo devices (weather station, switch, light, plug, motion sensor, camera), the Open-Meteo example and their manifest entries, tests and documentation.
 
 [Unreleased]: https://github.com/prohand/gladys-geocaching/commits/main

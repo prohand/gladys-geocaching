@@ -1,41 +1,63 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene actions (manifest `scene_actions`).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
+// Each handler receives the RESOLVED fields and resolves the declared
+// `outputs` (scalars only), readable by the following actions of the scene.
+// Throwing fails this action only: the scene logs it and continues.
 //
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// No scene event is ever fired as a consequence of these actions: `refresh`
+// reads the account WITHOUT comparing it to the previous snapshot, so a scene
+// "on new finds -> refresh" cannot loop through the integration.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { trackableLocation } from './geocaching.js';
 
 const logger = createLogger({ name: 'scenes' });
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  /** Read the account now; outputs its counters. */
+  async refresh(service) {
+    logger.info('Scene action refresh');
+    const { user } = await service.refresh({ fireEvents: false });
+    return {
+      username: user.username,
+      find_count: user.findCount,
+      hide_count: user.hideCount,
+      favorite_points: user.favoritePoints,
+      souvenir_count: user.souvenirCount,
+      awarded_favorite_points: user.awardedFavoritePoints,
+    };
+  },
+
+  /** Look up any geocache by its code (GC...). */
+  async get_geocache(service, { fields }) {
+    logger.info(`Scene action get_geocache <- ${fields.code}`);
+    const cache = await service.getGeocache(fields.code);
+    return {
+      code: cache.referenceCode,
+      name: cache.name,
+      owner: cache.owner,
+      favorite_points: cache.favoritePoints,
+      found: Boolean(cache.foundDate),
+      found_date: cache.foundDate ?? '',
+      url: cache.url,
+    };
+  },
+
+  /** Look up any trackable by its public code (TB...). */
+  async get_trackable(service, { fields }) {
+    logger.info(`Scene action get_trackable <- ${fields.code}`);
+    const item = await service.getTrackable(fields.code);
+    return {
+      code: item.referenceCode,
+      name: item.name,
+      location: trackableLocation(item),
+      geocache_code: item.geocacheCode,
+      holder: item.holder,
+      kilometers_traveled: item.kilometersTraveled,
+      missing: item.missing,
+      url: item.url,
+    };
   },
 };
